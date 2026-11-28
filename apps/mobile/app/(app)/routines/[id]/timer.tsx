@@ -1,6 +1,6 @@
 import { useAuth } from '@/contexts/AuthContext';
 import { Colors } from '@/constants/colors';
-import { routineApiClient, workoutHistoryApiClient, ApiError } from '@timeapp/api-client';
+import { ApiError } from '@timeapp/api-client';
 import type { Routine } from '@timeapp/core';
 import {
   announceForTransition,
@@ -15,6 +15,7 @@ import {
   type ExerciseGroup,
   type TimerAction,
 } from '@timeapp/core';
+import { useRoutineApi, useWorkoutHistoryApi } from '@/features/api/useApiClients';
 import { ExpoSpeechVoiceService } from '@/features/voice/expoSpeechVoiceService';
 import { ExpoKeepAwakeService } from '@/features/wakeLock/expoKeepAwakeService';
 import { SilentAudioService } from '@/features/backgroundTimer/silentAudioService';
@@ -40,8 +41,6 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Defs, LinearGradient, Polygon, Rect, Stop } from 'react-native-svg';
-
-const API_BASE_URL = process.env.EXPO_PUBLIC_API_BASE_URL ?? 'http://localhost:8080';
 
 const QUEUE_ITEM_H = 40; // paddingVertical:8*2 + text高さ
 const QUEUE_GAP = 4;
@@ -280,7 +279,7 @@ function QueueList({ groups, onDragEnd, onDragStart, onDragFinish, renderItem }:
 // ─────────────────────────────────────────────────────────────────────────────
 
 export default function TimerScreen() {
-  const { token, signOut } = useAuth();
+  const { signOut } = useAuth();
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -305,8 +304,8 @@ export default function TimerScreen() {
   const suppressVoiceRef = useRef(false);
   const lastTickAtRef = useRef<number | null>(null);
 
-  const api = routineApiClient({ baseUrl: API_BASE_URL, getToken: () => token });
-  const historyApi = workoutHistoryApiClient({ baseUrl: API_BASE_URL, getToken: () => token });
+  const api = useRoutineApi();
+  const historyApi = useWorkoutHistoryApi();
 
   function dispatch(action: TimerAction) {
     const r = activeRoutine ?? routine;
@@ -362,6 +361,28 @@ export default function TimerScreen() {
       announceForTransition(previous, next, r, voiceService);
     }
     rawDispatch(action);
+  }
+
+  function abortAndLeave() {
+    // 'end' で idle に戻すため履歴は保存されず、セッションは永続化 effect が破棄する
+    dispatch({ type: 'end' });
+    void clearTimerSession(id);
+    router.back();
+  }
+
+  function handleAbort() {
+    Alert.alert('中止しますか？', '履歴には記録されません。', [
+      { text: 'キャンセル', style: 'cancel' },
+      { text: '中止', style: 'destructive', onPress: abortAndLeave },
+    ]);
+  }
+
+  function handleBack() {
+    Alert.alert('タイマーを離れますか？', '中断すると、あとで続きから再開できます。', [
+      { text: 'キャンセル', style: 'cancel' },
+      { text: '中断', onPress: () => router.back() },
+      { text: '中止して戻る', style: 'destructive', onPress: abortAndLeave },
+    ]);
   }
 
   function handleDefer() {
@@ -641,7 +662,7 @@ export default function TimerScreen() {
       {/* ヘッダー */}
       <View style={styles.header}>
         <View style={styles.headerTop}>
-          <Pressable onPress={() => router.back()} style={styles.backBtn} hitSlop={12}>
+          <Pressable onPress={handleBack} style={styles.backBtn} hitSlop={12}>
             <Text style={styles.backIcon}>‹</Text>
           </Pressable>
           <Text style={styles.routineNameSmall} numberOfLines={1}>
@@ -902,6 +923,13 @@ export default function TimerScreen() {
         >
           <Text style={styles.finishBtnText}>終了する</Text>
         </Pressable>
+        <Pressable
+          style={({ pressed }) => [styles.abortBtn, pressed && { opacity: 0.7 }]}
+          onPress={handleAbort}
+          hitSlop={8}
+        >
+          <Text style={styles.abortBtnText}>中止して戻る</Text>
+        </Pressable>
       </View>
     </View>
   );
@@ -989,6 +1017,8 @@ const styles = StyleSheet.create({
     lineHeight: 30,
   },
   nextLabel: {
+    // 中央エリアが縮んでアイテム名がはみ出しても、重ならないようにする
+    marginTop: 16,
     color: Colors.textSub,
     fontSize: 14,
     fontWeight: '500',
@@ -1029,6 +1059,8 @@ const styles = StyleSheet.create({
     borderColor: '#EF444466',
   },
   finishBtnText: { color: '#EF4444', fontSize: 15, fontWeight: '700' },
+  abortBtn: { alignItems: 'center', paddingVertical: 6 },
+  abortBtnText: { color: Colors.textMuted, fontSize: 13, fontWeight: '600' },
   // idle
   routineName: { fontSize: 28, fontWeight: '800', color: Colors.text, textAlign: 'center' },
   routineMeta: { color: Colors.textSub, fontSize: 16 },

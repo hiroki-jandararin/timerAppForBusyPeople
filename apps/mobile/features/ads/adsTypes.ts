@@ -9,21 +9,19 @@ export type AdsDisabledReason =
 export type AdsState =
   | { status: 'initializing' }
   | { status: 'ready'; trackingGranted: boolean }
-  | { status: 'disabled'; reason: AdsDisabledReason; detail?: string };
+  | { status: 'disabled'; reason: AdsDisabledReason };
 
 export type AdsInitFailureReason = Extract<AdsDisabledReason, 'consent-denied' | 'init-failed'>;
 
 export type AdsInitResult =
   | { ok: true; trackingGranted: boolean }
-  // detail は失敗の段階とエラー内容（init-failed のときのみ）。診断表示用
-  | { ok: false; reason: AdsInitFailureReason; detail?: string };
+  | { ok: false; reason: AdsInitFailureReason };
 
 export interface BannerViewProps {
   unitId: string;
   nonPersonalized: boolean;
   onLoaded: () => void;
-  // detail は SDK のエラーコードとメッセージ。診断表示用
-  onFailedToLoad: (detail?: string) => void;
+  onFailedToLoad: () => void;
 }
 
 // 広告 SDK へのポート。バナー以外の広告形式は公開しない

@@ -59,6 +59,9 @@ func buildHandler() http.Handler {
 	repo := repository.NewPostgresRoutineRepository(db)
 	h := handler.NewRoutineHandler(repo)
 
+	shareRepo := repository.NewPostgresRoutineShareRepository(db)
+	shareHandler := handler.NewRoutineShareHandler(repo, shareRepo)
+
 	historyRepo := repository.NewPostgresWorkoutHistoryRepository(db)
 	historyHandler := handler.NewWorkoutHistoryHandler(historyRepo)
 
@@ -79,6 +82,11 @@ func buildHandler() http.Handler {
 	mux.Handle("POST /routines", auth(http.HandlerFunc(h.CreateRoutine)))
 	mux.Handle("PUT /routines/{id}", auth(http.HandlerFunc(h.UpdateRoutine)))
 	mux.Handle("DELETE /routines/{id}", auth(http.HandlerFunc(h.DeleteRoutine)))
+	mux.Handle("GET /routines/{id}/share", auth(http.HandlerFunc(shareHandler.GetShareState)))
+	mux.Handle("POST /routines/{id}/share", auth(http.HandlerFunc(shareHandler.IssueShare)))
+	mux.Handle("DELETE /routines/{id}/share", auth(http.HandlerFunc(shareHandler.RevokeShare)))
+	mux.Handle("POST /shares/preview", auth(http.HandlerFunc(shareHandler.PreviewShare)))
+	mux.Handle("POST /shares/import", auth(http.HandlerFunc(shareHandler.ImportShare)))
 	mux.Handle("POST /workout-histories", auth(http.HandlerFunc(historyHandler.CreateWorkoutHistory)))
 	mux.Handle("GET /workout-histories", auth(http.HandlerFunc(historyHandler.GetWorkoutHistories)))
 	mux.Handle("POST /ai/generate-routine", auth(http.HandlerFunc(aiHandler.GenerateRoutine)))

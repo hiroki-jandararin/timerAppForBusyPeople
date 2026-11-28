@@ -191,6 +191,8 @@ export default function RoutineForm({ title, initialValues, onSubmit, generateAi
     setSelectedItemIds(new Set());
   };
 
+  const selectAllItems = () => setSelectedItemIds(new Set(items.map((i) => i.id)));
+
   const toggleSelect = (id: string) => {
     setSelectedItemIds((prev) => {
       const next = new Set(prev);
@@ -466,21 +468,9 @@ export default function RoutineForm({ title, initialValues, onSubmit, generateAi
             {itemsError ? <Text style={styles.errorText}>{itemsError}</Text> : null}
             <View style={styles.itemsHeader}>
               <Text style={styles.sectionLabel}>アイテム</Text>
-              {selectMode ? (
-                <View style={styles.selectActions}>
-                  <Pressable
-                    style={[styles.copyBtn, selectedItemIds.size === 0 && { opacity: 0.4 }]}
-                    onPress={copySelectedItems}
-                  >
-                    <Text style={styles.copyBtnText}>コピー ({selectedItemIds.size})</Text>
-                  </Pressable>
-                  <Pressable style={styles.selectBtn} onPress={exitSelectMode}>
-                    <Text style={styles.selectBtnText}>キャンセル</Text>
-                  </Pressable>
-                </View>
-              ) : (
+              {!selectMode && (
                 <Pressable style={styles.selectBtn} onPress={startSelectMode}>
-                  <Text style={styles.selectBtnText}>選択</Text>
+                  <Text style={styles.selectBtnText}>複数コピー</Text>
                 </Pressable>
               )}
               <View style={styles.viewToggle}>
@@ -498,6 +488,25 @@ export default function RoutineForm({ title, initialValues, onSubmit, generateAi
                 </Pressable>
               </View>
             </View>
+            {selectMode && (
+              <View style={styles.selectBar}>
+                <Text style={styles.selectBarHint}>コピーする種目を選んでください</Text>
+                <View style={styles.selectActions}>
+                  <Pressable style={styles.selectBtn} onPress={selectAllItems}>
+                    <Text style={styles.selectBtnText}>全選択</Text>
+                  </Pressable>
+                  <Pressable style={styles.selectBtn} onPress={exitSelectMode}>
+                    <Text style={styles.selectBtnText}>キャンセル</Text>
+                  </Pressable>
+                  <Pressable
+                    style={[styles.copyBtn, selectedItemIds.size === 0 && { opacity: 0.4 }]}
+                    onPress={copySelectedItems}
+                  >
+                    <Text style={styles.copyBtnText}>コピー ({selectedItemIds.size})</Text>
+                  </Pressable>
+                </View>
+              </View>
+            )}
           </>
         }
         ListFooterComponent={
@@ -737,7 +746,9 @@ const styles = StyleSheet.create({
   viewToggleBtnActive: { backgroundColor: Colors.orange },
   viewToggleText: { fontSize: 12, color: Colors.textSub, fontWeight: '600' },
   viewToggleTextActive: { color: Colors.bg },
-  selectActions: { flexDirection: 'row', gap: 6, marginRight: 8 },
+  selectBar: { gap: 8, marginBottom: 8 },
+  selectBarHint: { fontSize: 12, color: Colors.textSub },
+  selectActions: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   selectBtn: {
     paddingHorizontal: 10,
     paddingVertical: 4,

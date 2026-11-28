@@ -22,3 +22,18 @@ export class ApiError extends Error {
     this.name = 'ApiError';
   }
 }
+
+export type ShareState = { shared: false } | { shared: true; token: string };
+
+export type SharedRoutineItem = {
+  type: 'workout' | 'interval';
+  title: string;
+  durationSec: number;
+  voiceText?: string;
+};
+
+export type SharedRoutinePreview = {
+  name: string;
+  targetDurationSec: number;
+  items: SharedRoutineItem[];
+};

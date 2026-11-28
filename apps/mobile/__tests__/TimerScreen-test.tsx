@@ -310,6 +310,93 @@ describe('TimerScreen — C8 ワークアウト履歴自動保存', () => {
   });
 });
 
+describe('TimerScreen — C11 履歴に残さず中止して戻る', () => {
+  it('「中止して戻る」を押すと確認ダイアログが表示される', async () => {
+    const spy = jest.spyOn(Alert, 'alert');
+    await startTimer();
+    fireEvent.press(screen.getByText('中止して戻る'));
+    expect(spy).toHaveBeenCalledWith(
+      '中止しますか？',
+      expect.any(String),
+      expect.any(Array)
+    );
+  });
+
+  it('確認で「中止」を選ぶと履歴を保存せず、セッションを破棄して前の画面に戻る', async () => {
+    const back = jest.fn();
+    (useRouter as jest.Mock).mockReturnValue({ back });
+    jest.spyOn(Alert, 'alert').mockImplementationOnce((_title, _msg, buttons) => {
+      buttons?.find((b) => b.text === '中止')?.onPress?.();
+    });
+    await startTimer();
+    fireEvent.press(screen.getByText('中止して戻る'));
+    await act(async () => { jest.advanceTimersByTime(100); });
+    expect(mockCreateHistory).not.toHaveBeenCalled();
+    expect(mockAsyncStorageRemoveItem).toHaveBeenCalledWith('timerSession:r1');
+    expect(back).toHaveBeenCalledTimes(1);
+  });
+
+  it('確認で「キャンセル」を選ぶとタイマーは継続し、戻らない', async () => {
+    const back = jest.fn();
+    (useRouter as jest.Mock).mockReturnValue({ back });
+    jest.spyOn(Alert, 'alert').mockImplementationOnce((_title, _msg, buttons) => {
+      buttons?.find((b) => b.text === 'キャンセル')?.onPress?.();
+    });
+    await startTimer();
+    fireEvent.press(screen.getByText('中止して戻る'));
+    expect(mockCreateHistory).not.toHaveBeenCalled();
+    expect(back).not.toHaveBeenCalled();
+    expect(screen.getByTestId('play-pause-btn')).toBeTruthy();
+  });
+});
+
+describe('TimerScreen — C12 「‹」ボタンで中止／中断を選ぶ', () => {
+  it('実行中に「‹」を押すと中止・中断を選ぶダイアログが表示される', async () => {
+    const spy = jest.spyOn(Alert, 'alert');
+    await startTimer();
+    fireEvent.press(screen.getByText('‹'));
+    expect(spy).toHaveBeenCalledWith(
+      'タイマーを離れますか？',
+      expect.any(String),
+      expect.arrayContaining([
+        expect.objectContaining({ text: '中止して戻る' }),
+        expect.objectContaining({ text: '中断' }),
+        expect.objectContaining({ text: 'キャンセル' }),
+      ])
+    );
+  });
+
+  it('「中止して戻る」を選ぶと履歴を保存せずセッションを破棄して戻る', async () => {
+    const back = jest.fn();
+    (useRouter as jest.Mock).mockReturnValue({ back });
+    jest.spyOn(Alert, 'alert').mockImplementationOnce((_title, _msg, buttons) => {
+      buttons?.find((b) => b.text === '中止して戻る')?.onPress?.();
+    });
+    await startTimer();
+    fireEvent.press(screen.getByText('‹'));
+    await act(async () => { jest.advanceTimersByTime(100); });
+    expect(mockCreateHistory).not.toHaveBeenCalled();
+    expect(mockAsyncStorageRemoveItem).toHaveBeenCalledWith('timerSession:r1');
+    expect(back).toHaveBeenCalledTimes(1);
+  });
+
+  it('「中断」を選ぶとセッションを残したまま戻る', async () => {
+    const back = jest.fn();
+    (useRouter as jest.Mock).mockReturnValue({ back });
+    jest.spyOn(Alert, 'alert').mockImplementationOnce((_title, _msg, buttons) => {
+      buttons?.find((b) => b.text === '中断')?.onPress?.();
+    });
+    await startTimer();
+    mockAsyncStorageRemoveItem.mockClear();
+    fireEvent.press(screen.getByText('‹'));
+    await act(async () => { jest.advanceTimersByTime(100); });
+    expect(mockCreateHistory).not.toHaveBeenCalled();
+    expect(mockAsyncStorageRemoveItem).not.toHaveBeenCalled();
+    expect(back).toHaveBeenCalledTimes(1);
+  });
+
+});
+
 describe('TimerScreen — C10 アプリ再起動後のセッション復元', () => {
   it('実行中に永続化されたセッションがあれば、起動時にidleを飛ばして復元する', async () => {
     mockAsyncStorageGetItem.mockResolvedValue(

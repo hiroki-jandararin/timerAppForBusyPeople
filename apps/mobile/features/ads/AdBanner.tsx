@@ -25,7 +25,6 @@ interface BannerSlotProps {
 // 描画可と判定されている間だけマウントされる。外れるとアンマウントされ、読み込み・更新が止まる
 function BannerSlot({ service, unitId, nonPersonalized }: BannerSlotProps) {
   const insets = useSafeAreaInsets();
-  const { reportBannerFailure } = useAds();
   const [phase, setPhase] = useState<'loading' | 'loaded' | 'failed'>('loading');
 
   // 失敗時はバナーも領域も描画せず、エラーも見せない
@@ -41,10 +40,7 @@ function BannerSlot({ service, unitId, nonPersonalized }: BannerSlotProps) {
         unitId={unitId}
         nonPersonalized={nonPersonalized}
         onLoaded={() => setPhase('loaded')}
-        onFailedToLoad={(detail) => {
-          setPhase('failed');
-          reportBannerFailure(detail ?? '詳細なし');
-        }}
+        onFailedToLoad={() => setPhase('failed')}
       />
     </View>
   );

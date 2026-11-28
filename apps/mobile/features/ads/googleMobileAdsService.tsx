@@ -13,11 +13,6 @@ interface GoogleMobileAdsServiceOptions {
   productionUnitId: string | undefined;
 }
 
-function describeLoadError(error: { code?: string; message?: string } | undefined): string | undefined {
-  if (!error) return undefined;
-  return [error.code, error.message].filter(Boolean).join(': ') || undefined;
-}
-
 function BannerView({ unitId, nonPersonalized, onLoaded, onFailedToLoad }: BannerViewProps) {
   return (
     <BannerAd
@@ -25,7 +20,7 @@ function BannerView({ unitId, nonPersonalized, onLoaded, onFailedToLoad }: Banne
       size={BannerAdSize.ANCHORED_ADAPTIVE_BANNER}
       requestOptions={{ requestNonPersonalizedAdsOnly: nonPersonalized }}
       onAdLoaded={() => onLoaded()}
-      onAdFailedToLoad={(error) => onFailedToLoad(describeLoadError(error))}
+      onAdFailedToLoad={() => onFailedToLoad()}
     />
   );
 }
@@ -61,8 +56,7 @@ export function createGoogleMobileAdsService({
       return { ok: true, trackingGranted };
     } catch (error) {
       console.warn(`広告の初期化に失敗しました（${step}）`, error);
-      const message = error instanceof Error ? error.message : String(error);
-      return { ok: false, reason: 'init-failed', detail: `${step}: ${message}` };
+      return { ok: false, reason: 'init-failed' };
     }
   }
 

@@ -19,6 +19,12 @@ type mockRoutineRepository struct {
 	routine         *domain.Routine
 	capturedUserID  string
 	capturedRoutine *domain.Routine
+	updateErr       error
+	deleteErr       error
+	findByIDUserID  string
+	findByIDID      string
+	deleteUserID    string
+	deleteID        string
 }
 
 func (m *mockRoutineRepository) FindAll(userID string) ([]domain.Routine, error) {
@@ -26,7 +32,8 @@ func (m *mockRoutineRepository) FindAll(userID string) ([]domain.Routine, error)
 	return m.routines, nil
 }
 
-func (m *mockRoutineRepository) FindByID(id string) (*domain.Routine, error) {
+func (m *mockRoutineRepository) FindByID(userID, id string) (*domain.Routine, error) {
+	m.findByIDUserID, m.findByIDID = userID, id
 	return m.routine, nil
 }
 
@@ -36,11 +43,15 @@ func (m *mockRoutineRepository) Create(userID string, routine *domain.Routine) (
 }
 
 func (m *mockRoutineRepository) Update(userID string, routine *domain.Routine) (*domain.Routine, error) {
+	if m.updateErr != nil {
+		return nil, m.updateErr
+	}
 	return m.routine, nil
 }
 
-func (m *mockRoutineRepository) Delete(id string) error {
-	return nil
+func (m *mockRoutineRepository) Delete(userID, id string) error {
+	m.deleteUserID, m.deleteID = userID, id
+	return m.deleteErr
 }
 
 func intPtr(v int) *int       { return &v }
@@ -191,4 +202,69 @@ func TestCreateRoutine_GeneratesUUID(t *testing.T) {
 	assert.Equal(t, http.StatusOK, rr.Code)
 	assert.NotEmpty(t, mock.capturedRoutine.ID, "ハンドラがIDを生成して repo に渡すこと")
 	assert.Regexp(t, `^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$`, mock.capturedRoutine.ID)
+}
+
+func TestGetRoutineByID_ユーザーIDをリポジトリに渡す(t *testing.T) {
+	mock := &mockRoutineRepository{routine: &domain.Routine{ID: "1", Name: "朝トレ", Items: []domain.RoutineItem{}}}
+	h := handler.NewRoutineHandler(mock)
+
+	ctx := middleware.WithUserID(context.Background(), "user-from-context")
+	req := httptest.NewRequest("GET", "/routines/1", nil).WithContext(ctx)
+	req.SetPathValue("id", "1")
+	rr := httptest.NewRecorder()
+
+	h.GetRoutineByID(rr, req)
+
+	assert.Equal(t, "user-from-context", mock.findByIDUserID)
+	assert.Equal(t, "1", mock.findByIDID)
+}
+
+func TestGetRoutineByID_所有者外または不存在は404(t *testing.T) {
+	h := handler.NewRoutineHandler(&mockRoutineRepository{routine: nil})
+
+	ctx := middleware.WithUserID(context.Background(), "someone-else")
+	req := httptest.NewRequest("GET", "/routines/1", nil).WithContext(ctx)
+	rr := httptest.NewRecorder()
+
+	h.GetRoutineByID(rr, req)
+
+	assert.Equal(t, http.StatusNotFound, rr.Code)
+}
+
+func TestDeleteRoutine_ユーザーIDをリポジトリに渡す(t *testing.T) {
+	mock := &mockRoutineRepository{}
+	h := handler.NewRoutineHandler(mock)
+
+	ctx := middleware.WithUserID(context.Background(), "user-from-context")
+	req := httptest.NewRequest("DELETE", "/routines/1", nil).WithContext(ctx)
+	req.SetPathValue("id", "1")
+	rr := httptest.NewRecorder()
+
+	h.DeleteRoutine(rr, req)
+
+	assert.Equal(t, http.StatusNoContent, rr.Code)
+	assert.Equal(t, "user-from-context", mock.deleteUserID)
+	assert.Equal(t, "1", mock.deleteID)
+}
+
+func TestDeleteRoutine_所有者外または不存在は404(t *testing.T) {
+	h := handler.NewRoutineHandler(&mockRoutineRepository{deleteErr: domain.ErrRoutineNotFound})
+
+	req := httptest.NewRequest("DELETE", "/routines/1", nil)
+	rr := httptest.NewRecorder()
+
+	h.DeleteRoutine(rr, req)
+
+	assert.Equal(t, http.StatusNotFound, rr.Code)
+}
+
+func TestUpdateRoutine_所有者外は404(t *testing.T) {
+	body := `{"name":"夜トレ","items":[{"type":"workout","title":"スクワット","durationSec":30}]}`
+	req := httptest.NewRequest("PUT", "/routines/1", strings.NewReader(body))
+	rr := httptest.NewRecorder()
+
+	h := handler.NewRoutineHandler(&mockRoutineRepository{updateErr: domain.ErrRoutineNotFound})
+	h.UpdateRoutine(rr, req)
+
+	assert.Equal(t, http.StatusNotFound, rr.Code)
 }
