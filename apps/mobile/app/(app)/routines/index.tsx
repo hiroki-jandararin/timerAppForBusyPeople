@@ -1,7 +1,8 @@
 import { useAuth } from '@/contexts/AuthContext';
 import { Colors } from '@/constants/colors';
-import { ApiError, routineApiClient } from '@timeapp/api-client';
+import { ApiError } from '@timeapp/api-client';
 import { duplicateRoutine, type Routine } from '@timeapp/core';
+import { useRoutineApi } from '@/features/api/useApiClients';
 import { AdBanner } from '@/features/ads/AdBanner';
 import { onRoutineChanged } from '@/features/routines/routineEvents';
 import { useRouter } from 'expo-router';
@@ -19,8 +20,6 @@ import {
   View,
 } from 'react-native';
 import Swipeable from 'react-native-gesture-handler/Swipeable';
-
-const API_BASE_URL = process.env.EXPO_PUBLIC_API_BASE_URL ?? 'http://localhost:8080';
 
 function totalSec(routine: Routine): number {
   return routine.items.reduce((sum, item) => sum + item.durationSec, 0);
@@ -121,10 +120,7 @@ export default function RoutinesScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const [fetchError, setFetchError] = useState(false);
 
-  const api = routineApiClient({
-    baseUrl: API_BASE_URL,
-    getToken: () => token,
-  });
+  const api = useRoutineApi();
 
   const load = useCallback(async () => {
     if (!token) return;
