@@ -103,6 +103,8 @@ export default function AppLayout() {
       />
       <Stack.Screen name="routines/new" options={{ headerShown: true, title: 'ルーティン作成', headerLeft: () => <BackButton /> }} />
       <Stack.Screen name="routines/[id]/edit" options={{ headerShown: true, title: 'ルーティン編集', headerLeft: () => <BackButton /> }} />
+      <Stack.Screen name="routines/[id]/share" options={{ headerShown: true, title: '共有', headerLeft: () => <BackButton /> }} />
+      <Stack.Screen name="share/[token]" options={{ headerShown: true, title: '共有されたルーティン', headerBackVisible: false }} />
       <Stack.Screen name="routines/[id]/timer" options={{ headerShown: false }} />
       <Stack.Screen name="routines/create-method" options={{ headerShown: false }} />
       <Stack.Screen name="routines/templates" options={{ headerShown: true, title: 'テンプレート', headerLeft: () => <BackButton /> }} />

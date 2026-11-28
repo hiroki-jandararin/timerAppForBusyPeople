@@ -476,7 +476,7 @@ const threeItemRoutine = {
 };
 
 describe('RoutineForm — 複数選択コピー', () => {
-  const enterSelectMode = () => fireEvent.press(screen.getByText('選択'));
+  const enterSelectMode = () => fireEvent.press(screen.getByText('複数コピー'));
 
   it('初期状態ではコピー用のボタンは表示されない', () => {
     render(<RoutineForm title="編集" initialValues={threeItemRoutine} onSubmit={jest.fn()} />);
@@ -484,11 +484,24 @@ describe('RoutineForm — 複数選択コピー', () => {
     expect(screen.queryByText('キャンセル')).toBeNull();
   });
 
-  it('「選択」を押すと選択モードになり、「キャンセル」が表示される', () => {
+  it('「複数コピー」を押すと選択モードになり、説明文と「キャンセル」が表示される', () => {
     render(<RoutineForm title="編集" initialValues={threeItemRoutine} onSubmit={jest.fn()} />);
     enterSelectMode();
+    expect(screen.getByText('コピーする種目を選んでください')).toBeTruthy();
     expect(screen.getByText('キャンセル')).toBeTruthy();
     expect(screen.getByText('コピー (0)')).toBeTruthy();
+  });
+
+  it('初期状態では選択の説明文は表示されない', () => {
+    render(<RoutineForm title="編集" initialValues={threeItemRoutine} onSubmit={jest.fn()} />);
+    expect(screen.queryByText('コピーする種目を選んでください')).toBeNull();
+  });
+
+  it('「全選択」を押すとすべてのアイテムが選択される', () => {
+    render(<RoutineForm title="編集" initialValues={threeItemRoutine} onSubmit={jest.fn()} />);
+    enterSelectMode();
+    fireEvent.press(screen.getByText('全選択'));
+    expect(screen.getByText('コピー (3)')).toBeTruthy();
   });
 
   it('選択モード中にカードをタップすると展開せず選択される', () => {
@@ -531,7 +544,7 @@ describe('RoutineForm — 複数選択コピー', () => {
     fireEvent.press(screen.getByText('腹筋'));
     fireEvent.press(screen.getByText('コピー (1)'));
     expect(screen.queryByText('キャンセル')).toBeNull();
-    expect(screen.getByText('選択')).toBeTruthy();
+    expect(screen.getByText('複数コピー')).toBeTruthy();
   });
 
   it('「キャンセル」で選択モードを終了し、アイテムは増えない', () => {

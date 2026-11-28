@@ -46,6 +46,7 @@ func TestWorkoutHistoryFindByUserID(t *testing.T) {
 		h := &domain.WorkoutHistory{
 			ID:          "history-find-" + string(rune('a'+i)),
 			UserID:      userID,
+			RoutineID:   strPtr("routine-1"),
 			RoutineName: "ルーティン",
 			StartedAt:   time.Now().Add(-time.Duration(i+1) * time.Minute),
 			FinishedAt:  time.Now(),
@@ -68,3 +69,5 @@ func TestWorkoutHistoryFindByUserID(t *testing.T) {
 	require.NoError(t, err)
 	assert.Empty(t, noData)
 }
+
+func strPtr(v string) *string { return &v }

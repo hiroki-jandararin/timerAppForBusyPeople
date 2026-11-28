@@ -1,15 +1,15 @@
 import RoutineForm from '@/components/RoutineForm';
 import { useAuth } from '@/contexts/AuthContext';
 import { generateAiRoutine } from '@/features/ai/aiRoutineService';
+import { useRoutineApi } from '@/features/api/useApiClients';
+import { emitRoutineChanged } from '@/features/routines/routineEvents';
 import { useUnsavedChangesGuard } from '@/features/routines/useUnsavedChangesGuard';
-import { routineApiClient, ApiError, type CreateRoutineInput } from '@timeapp/api-client';
+import { ApiError, type CreateRoutineInput } from '@timeapp/api-client';
 import type { Routine } from '@timeapp/core';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, View, StyleSheet } from 'react-native';
 import { Colors } from '@/constants/colors';
-
-const API_BASE_URL = process.env.EXPO_PUBLIC_API_BASE_URL ?? 'http://localhost:8080';
 
 export default function EditRoutineScreen() {
   const { token, signOut } = useAuth();
@@ -19,7 +19,7 @@ export default function EditRoutineScreen() {
   const [isDirty, setIsDirty] = useState(false);
   useUnsavedChangesGuard(isDirty);
 
-  const api = routineApiClient({ baseUrl: API_BASE_URL, getToken: () => token });
+  const api = useRoutineApi();
 
   useEffect(() => {
     api.getById(id).then(setRoutine).catch((e) => {
@@ -48,6 +48,7 @@ export default function EditRoutineScreen() {
       generateAiRoutine={aiGenerator}
       onSubmit={async (input: CreateRoutineInput) => {
         await api.update(id, input);
+        emitRoutineChanged();
         router.back();
       }}
     />
