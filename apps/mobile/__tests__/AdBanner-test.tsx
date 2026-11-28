@@ -1,8 +1,8 @@
 import { act, render, screen } from '@testing-library/react-native';
-import { AppState, StyleSheet } from 'react-native';
+import { AppState, StyleSheet, Text } from 'react-native';
 import { AdBanner } from '../features/ads/AdBanner';
 import type { BannerViewProps } from '../features/ads/adsTypes';
-import { AdsProvider } from '../features/ads/AdsProvider';
+import { AdsProvider, useAds } from '../features/ads/AdsProvider';
 import { createMockAdsService } from '../features/ads/mockAdsService';
 
 let mockFocused = true;
@@ -78,6 +78,27 @@ describe('AdBanner', () => {
     act(() => service.emitBannerLoaded());
     const after = StyleSheet.flatten(screen.getByTestId('ad-banner-container').props.style);
     expect(after).toMatchObject({ paddingBottom: 34 });
+  });
+
+  it('読み込みに失敗したら、その内容を広告の状態として保持する', async () => {
+    function FailureProbe() {
+      const { bannerFailure } = useAds();
+      return <Text testID="banner-failure">{bannerFailure ?? 'なし'}</Text>;
+    }
+    const service = createMockAdsService();
+    render(
+      <AdsProvider service={service}>
+        <AdBanner />
+        <FailureProbe />
+      </AdsProvider>
+    );
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(screen.getByTestId('banner-failure').props.children).toBe('なし');
+
+    act(() => service.emitBannerFailed('googleMobileAds/no-fill: No ad to show.'));
+    expect(screen.getByTestId('banner-failure').props.children).toBe('googleMobileAds/no-fill: No ad to show.');
   });
 
   it('読み込みに失敗したら、バナーも領域も描画せず、エラーも出さない', async () => {
