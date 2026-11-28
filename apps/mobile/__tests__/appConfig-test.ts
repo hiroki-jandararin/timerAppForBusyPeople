@@ -100,7 +100,7 @@ describe('eas.json の広告設定', () => {
 describe('app.config.js のバージョン', () => {
   // App Store Connect で承認済みの最新バージョン。これ以下だと「前回承認済みより高くする必要がある」で提出が拒否される。
   // 新しいバージョンが承認されたら更新する
-  const LAST_APPROVED_VERSION = '1.0.1';
+  const LAST_APPROVED_VERSION = '1.1.0';
 
   const parse = (v: string) => v.split('.').map(Number);
   const isHigher = (a: string, b: string) => {
