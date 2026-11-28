@@ -36,12 +36,14 @@ function RoutineCard({
   onPress,
   onEdit,
   onDuplicate,
+  onShare,
   onDelete,
 }: {
   routine: Routine;
   onPress: () => void;
   onEdit: () => void;
   onDuplicate: () => void;
+  onShare: () => void;
   onDelete: () => void;
 }) {
   const swipeableRef = useRef<Swipeable>(null);
@@ -104,6 +106,10 @@ function RoutineCard({
             <View style={styles.menuDivider} />
             <Pressable style={styles.menuItem} onPress={() => { setMenuVisible(false); onDuplicate(); }}>
               <Text style={styles.menuItemText}>複製</Text>
+            </Pressable>
+            <View style={styles.menuDivider} />
+            <Pressable style={styles.menuItem} onPress={() => { setMenuVisible(false); onShare(); }}>
+              <Text style={styles.menuItemText}>共有</Text>
             </Pressable>
           </View>
         </Pressable>
@@ -214,6 +220,12 @@ export default function RoutinesScreen() {
             onPress={() => router.push(`/(app)/routines/${item.id}/timer`)}
             onEdit={() => router.push(`/(app)/routines/${item.id}/edit`)}
             onDuplicate={() => handleDuplicate(item)}
+            onShare={() =>
+              router.push({
+                pathname: '/(app)/routines/[id]/share',
+                params: { id: item.id, name: item.name },
+              })
+            }
             onDelete={() => handleDelete(item)}
           />
         )}

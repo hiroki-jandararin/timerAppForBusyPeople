@@ -108,6 +108,17 @@ describe('RoutinesScreen — CRUD 操作確認 (4.1)', () => {
     expect(mockPush).toHaveBeenCalledWith('/(app)/routines/r1/edit');
   });
 
+  it('メニューの「共有」をタップすると、そのルーティンの共有画面へ遷移する', async () => {
+    render(<RoutinesScreen />);
+    await screen.findByText('テストルーティン');
+    fireEvent.press(screen.getByText('⋮'));
+    fireEvent.press(await screen.findByText('共有'));
+    expect(mockPush).toHaveBeenCalledWith({
+      pathname: '/(app)/routines/[id]/share',
+      params: { id: 'r1', name: 'テストルーティン' },
+    });
+  });
+
   it('削除ボタンをタップすると確認ダイアログが表示される', async () => {
     render(<RoutinesScreen />);
     await screen.findByText('テストルーティン');
