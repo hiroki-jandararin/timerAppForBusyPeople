@@ -7,11 +7,16 @@ interface AdsContextValue {
   state: AdsState;
   // プロバイダーの外では null
   service: AdsService | null;
+  // 直近のバナー読み込み失敗の内容。診断表示用
+  bannerFailure: string | null;
+  reportBannerFailure: (detail: string) => void;
 }
 
 const AdsContext = createContext<AdsContextValue>({
   state: { status: 'disabled', reason: 'no-provider' },
   service: null,
+  bannerFailure: null,
+  reportBannerFailure: () => {},
 });
 
 interface AdsProviderProps {
@@ -23,6 +28,7 @@ interface AdsProviderProps {
 export function AdsProvider({ service: injected, children }: AdsProviderProps) {
   const [service] = useState<AdsService>(() => injected ?? createDefaultAdsService());
   const [state, setState] = useState<AdsState>({ status: 'initializing' });
+  const [bannerFailure, setBannerFailure] = useState<string | null>(null);
 
   useEffect(() => {
     if (service.bannerUnitId === null) {
@@ -41,7 +47,7 @@ export function AdsProvider({ service: injected, children }: AdsProviderProps) {
         setState(
           result.ok
             ? { status: 'ready', trackingGranted: result.trackingGranted }
-            : { status: 'disabled', reason: result.reason }
+            : { status: 'disabled', reason: result.reason, detail: result.detail }
         );
       });
     };
@@ -62,7 +68,7 @@ export function AdsProvider({ service: injected, children }: AdsProviderProps) {
     };
   }, [service]);
 
-  return <AdsContext.Provider value={{ state, service }}>{children}</AdsContext.Provider>;
+  return <AdsContext.Provider value={{ state, service, bannerFailure, reportBannerFailure: setBannerFailure }}>{children}</AdsContext.Provider>;
 }
 
 export function useAds(): AdsContextValue {

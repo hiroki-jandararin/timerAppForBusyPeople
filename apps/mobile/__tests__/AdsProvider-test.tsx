@@ -51,6 +51,23 @@ describe('AdsProvider', () => {
     await waitFor(() => expect(screen.getByTestId('state').props.children).toBe('disabled:init-failed'));
   });
 
+  it('初期化失敗の詳細（段階とエラー内容）を状態に保持する', async () => {
+    function DetailProbe() {
+      const { state } = useAds();
+      return <Text testID="detail">{state.status === 'disabled' ? (state.detail ?? '') : ''}</Text>;
+    }
+    render(
+      <AdsProvider
+        service={createMockAdsService({
+          initResult: { ok: false, reason: 'init-failed', detail: '同意の取得: x' },
+        })}
+      >
+        <DetailProbe />
+      </AdsProvider>
+    );
+    await waitFor(() => expect(screen.getByTestId('detail').props.children).toBe('同意の取得: x'));
+  });
+
   it('同意が得られなければ無効（同意なし）になる', async () => {
     renderWith(createMockAdsService({ initResult: { ok: false, reason: 'consent-denied' } }));
     await waitFor(() => expect(screen.getByTestId('state').props.children).toBe('disabled:consent-denied'));
