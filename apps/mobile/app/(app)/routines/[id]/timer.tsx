@@ -1017,6 +1017,8 @@ const styles = StyleSheet.create({
     lineHeight: 30,
   },
   nextLabel: {
+    // 中央エリアが縮んでアイテム名がはみ出しても、重ならないようにする
+    marginTop: 16,
     color: Colors.textSub,
     fontSize: 14,
     fontWeight: '500',
