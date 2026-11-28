@@ -107,9 +107,11 @@ jobs:
       - name: EAS preview ビルド
         id: build
         run: |
+          # パイプの途中（eas build）が失敗しても、ジョブを失敗させる
+          set -eo pipefail
           cd apps/mobile
           eas build --platform ios --profile preview --non-interactive --json \
             | tee /tmp/eas-build-output.json
-          echo "build_url=$(cat /tmp/eas-build-output.json | jq -r '.[0].buildUrl // "N/A"')" >> $GITHUB_OUTPUT
+          echo "build_url=$(jq -r '.[0].buildUrl // "N/A"' /tmp/eas-build-output.json)" >> $GITHUB_OUTPUT
       - name: ビルド URL を表示
         run: echo "EAS ビルド URL ${{ steps.build.outputs.build_url }}"

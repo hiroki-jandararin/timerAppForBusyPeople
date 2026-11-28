@@ -28,13 +28,23 @@ jobs:
       - name: EAS production ビルド
         id: build
         run: |
+          # パイプの途中（eas build）が失敗しても、ジョブを失敗させる
+          set -eo pipefail
           cd apps/mobile
           eas build --platform ios --profile production --non-interactive --json \
             | tee /tmp/eas-build-output.json
-          echo "build_url=$(cat /tmp/eas-build-output.json | jq -r '.[0].buildUrl // "N/A"')" >> $GITHUB_OUTPUT
+          build_id=$(jq -r '.[0].id // empty' /tmp/eas-build-output.json)
+          if [ -z "$build_id" ]; then
+            echo "::error::EAS のビルド ID を取得できませんでした（ビルドが作られていません）"
+            exit 1
+          fi
+          echo "build_id=$build_id" >> $GITHUB_OUTPUT
+          echo "build_url=$(jq -r '.[0].buildUrl // "N/A"' /tmp/eas-build-output.json)" >> $GITHUB_OUTPUT
       - name: ビルド URL を表示
         run: echo "EAS ビルド URL ${{ steps.build.outputs.build_url }}"
       - name: App Store Connect へ提出
         env:
           APP_ENV: production
-        run: cd apps/mobile && eas submit --platform ios --profile production --latest --non-interactive
+          BUILD_ID: ${{ steps.build.outputs.build_id }}
+        # --latest ではなく、このジョブで作ったビルドを指定する（古いビルドを誤って提出しない）
+        run: cd apps/mobile && eas submit --platform ios --profile production --id "$BUILD_ID" --non-interactive
