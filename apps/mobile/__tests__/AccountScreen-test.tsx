@@ -1,5 +1,5 @@
 import { Alert } from 'react-native';
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import AccountScreen from '../app/(app)/account';
 import { AdsProvider } from '../features/ads/AdsProvider';
 import { createMockAdsService } from '../features/ads/mockAdsService';
@@ -89,62 +89,4 @@ it('広告のプロバイダーがなくてもバナーは出ず、画面は通�
 
   expect(screen.getByText('アカウントを削除')).toBeTruthy();
   expect(screen.queryByTestId('mock-banner-view')).toBeNull();
-});
-
-describe('広告の診断表示', () => {
-  it('初期化が終わるまでは「初期化中」、終わると「有効」と表示する', async () => {
-    render(
-      <AdsProvider service={createMockAdsService()}>
-        <AccountScreen />
-      </AdsProvider>
-    );
-
-    expect(screen.getByText('広告: 初期化中')).toBeTruthy();
-    expect(await screen.findByText('広告: 有効')).toBeTruthy();
-  });
-
-  it('無効のときは理由と詳細を表示する', async () => {
-    render(
-      <AdsProvider
-        service={createMockAdsService({
-          initResult: { ok: false, reason: 'init-failed', detail: '同意の取得: x' },
-        })}
-      >
-        <AccountScreen />
-      </AdsProvider>
-    );
-
-    expect(await screen.findByText('広告: 無効（init-failed）')).toBeTruthy();
-    expect(screen.getByText('同意の取得: x')).toBeTruthy();
-  });
-
-  it('ユニット ID がなければ、その理由を表示する', async () => {
-    render(
-      <AdsProvider service={createMockAdsService({ bannerUnitId: null })}>
-        <AccountScreen />
-      </AdsProvider>
-    );
-
-    expect(await screen.findByText('広告: 無効（unit-id-missing）')).toBeTruthy();
-  });
-
-  it('バナーの読み込みに失敗したら、その内容を表示する', async () => {
-    const service = createMockAdsService();
-    render(
-      <AdsProvider service={service}>
-        <AccountScreen />
-      </AdsProvider>
-    );
-    await screen.findByTestId('mock-banner-view');
-    expect(screen.queryByText(/^バナー読み込み失敗/)).toBeNull();
-
-    act(() => service.emitBannerFailed('googleMobileAds/no-fill: No ad to show.'));
-    expect(screen.getByText('バナー読み込み失敗: googleMobileAds/no-fill: No ad to show.')).toBeTruthy();
-  });
-
-  it('広告のプロバイダーがなければ何も表示しない', () => {
-    render(<AccountScreen />);
-
-    expect(screen.queryByText(/^広告:/)).toBeNull();
-  });
 });

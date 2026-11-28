@@ -11,7 +11,7 @@ export interface MockAdsService extends AdsService {
   readonly initializeCallCount: number;
   // 現在マウントされているバナーのイベントを発火する（未マウントなら何もしない）
   emitBannerLoaded(): void;
-  emitBannerFailed(detail?: string): void;
+  emitBannerFailed(): void;
 }
 
 // テスト用の広告サービス。ネイティブにも通信にも触れない
@@ -44,8 +44,8 @@ export function createMockAdsService(options: MockAdsServiceOptions = {}): MockA
     emitBannerLoaded() {
       mounted.forEach((props) => props.onLoaded());
     },
-    emitBannerFailed(detail) {
-      mounted.forEach((props) => props.onFailedToLoad(detail));
+    emitBannerFailed() {
+      mounted.forEach((props) => props.onFailedToLoad());
     },
   };
 }

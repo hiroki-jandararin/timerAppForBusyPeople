@@ -96,10 +96,10 @@ describe('googleMobileAdsService.initialize', () => {
     ['ATT の要求', () => mockRequestTracking.mockRejectedValue(new Error('x'))],
     ['同意の取得', () => mockGatherConsent.mockRejectedValue(new Error('x'))],
     ['SDK の初期化', () => mockInitialize.mockRejectedValue(new Error('x'))],
-  ])('%s で例外が起きても投げず、段階とエラー内容つきの初期化失敗として返し、日本語で警告する', async (name, arrange) => {
+  ])('%s で例外が起きても投げず、初期化失敗として返し、日本語で警告する', async (_name, arrange) => {
     arrange();
     const result = await createGoogleMobileAdsService(options).initialize();
-    expect(result).toEqual({ ok: false, reason: 'init-failed', detail: `${name}: x` });
+    expect(result).toEqual({ ok: false, reason: 'init-failed' });
     expect(console.warn).toHaveBeenCalledWith(expect.stringContaining('広告'), expect.anything());
   });
 
@@ -141,18 +141,6 @@ describe('googleMobileAdsService.BannerView', () => {
     (mockBannerProps?.onAdFailedToLoad as () => void)();
     expect(onLoaded).toHaveBeenCalledTimes(1);
     expect(onFailedToLoad).toHaveBeenCalledTimes(1);
-  });
-
-  it('読み込みに失敗したら、エラーコードとメッセージを渡す', () => {
-    const onFailedToLoad = jest.fn();
-    const { BannerView } = createGoogleMobileAdsService(options);
-    render(<BannerView unitId="unit" nonPersonalized onLoaded={jest.fn()} onFailedToLoad={onFailedToLoad} />);
-
-    (mockBannerProps?.onAdFailedToLoad as (error: unknown) => void)({
-      code: 'googleMobileAds/no-fill',
-      message: 'No ad to show.',
-    });
-    expect(onFailedToLoad).toHaveBeenCalledWith('googleMobileAds/no-fill: No ad to show.');
   });
 
   it('パーソナライズ可のときは非パーソナライズを指定しない', () => {

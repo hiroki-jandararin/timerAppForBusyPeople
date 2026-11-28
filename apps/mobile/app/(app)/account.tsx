@@ -1,7 +1,6 @@
 import { useAuth } from '@/contexts/AuthContext';
 import { Colors } from '@/constants/colors';
 import { AdBanner } from '@/features/ads/AdBanner';
-import { AdsDiagnostics } from '@/features/ads/AdsDiagnostics';
 import { authApiClient } from '@timeapp/api-client';
 import { useState } from 'react';
 import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
@@ -54,7 +53,6 @@ export default function AccountScreen() {
         </Pressable>
         <Text style={styles.hint}>アカウントを削除すると、すべてのルーティンと履歴が完全に削除されます。</Text>
       </View>
-      <AdsDiagnostics />
     </View>
     <AdBanner />
     </View>
