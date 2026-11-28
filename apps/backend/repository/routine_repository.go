@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	"errors"
 
 	"github.com/hiroki-jandararin/apps/backend/domain"
 )
@@ -49,9 +50,9 @@ func (r *postgresRoutineRepository) FindAll(userID string) ([]domain.Routine, er
 	return routines, nil
 }
 
-func (r *postgresRoutineRepository) FindByID(id string) (*domain.Routine, error) {
-	query := `SELECT id, name, target_duration_sec, items, created_at, updated_at FROM routines WHERE id = $1`
-	row := r.db.QueryRowContext(context.Background(), query, id)
+func (r *postgresRoutineRepository) FindByID(userID, id string) (*domain.Routine, error) {
+	query := `SELECT id, name, target_duration_sec, items, created_at, updated_at FROM routines WHERE id = $1 AND user_id = $2`
+	row := r.db.QueryRowContext(context.Background(), query, id, userID)
 
 	var routine domain.Routine
 	var itemsJSON []byte
@@ -67,10 +68,20 @@ func (r *postgresRoutineRepository) FindByID(id string) (*domain.Routine, error)
 	return &routine, nil
 }
 
-func (r *postgresRoutineRepository) Delete(id string) error {
-	query := `DELETE FROM routines WHERE id = $1`
-	_, err := r.db.ExecContext(context.Background(), query, id)
-	return err
+func (r *postgresRoutineRepository) Delete(userID, id string) error {
+	query := `DELETE FROM routines WHERE id = $1 AND user_id = $2`
+	result, err := r.db.ExecContext(context.Background(), query, id, userID)
+	if err != nil {
+		return err
+	}
+	affected, err := result.RowsAffected()
+	if err != nil {
+		return err
+	}
+	if affected == 0 {
+		return domain.ErrRoutineNotFound
+	}
+	return nil
 }
 
 func (r *postgresRoutineRepository) Update(userID string, routine *domain.Routine) (*domain.Routine, error) {
@@ -86,11 +97,16 @@ func (r *postgresRoutineRepository) Update(userID string, routine *domain.Routin
 			target_duration_sec = EXCLUDED.target_duration_sec,
 			items = EXCLUDED.items,
 			updated_at = NOW()
+		WHERE routines.user_id = EXCLUDED.user_id
 		RETURNING created_at, updated_at`
 	err = r.db.QueryRowContext(context.Background(), query,
 		routine.ID, userID, routine.Name, routine.TargetDurationSec, itemsJSON,
 	).Scan(&routine.CreatedAt, &routine.UpdatedAt)
 	if err != nil {
+		// 他人の行と ID が衝突した場合は、更新されず行が返らない
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil, domain.ErrRoutineNotFound
+		}
 		return nil, err
 	}
 	return routine, nil

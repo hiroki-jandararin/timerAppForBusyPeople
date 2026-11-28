@@ -13,10 +13,10 @@ zip: build
 	zip function.zip bootstrap
 
 migrate-up:
-	goose -dir migrations postgres "$(DATABASE_URL)" up
+	@goose -dir migrations postgres "$(DATABASE_URL)" up
 
 migrate-down:
-	goose -dir migrations postgres "$(DATABASE_URL)" down
+	@goose -dir migrations postgres "$(DATABASE_URL)" down
 
 migrate-status:
-	goose -dir migrations postgres "$(DATABASE_URL)" status
+	@goose -dir migrations postgres "$(DATABASE_URL)" status

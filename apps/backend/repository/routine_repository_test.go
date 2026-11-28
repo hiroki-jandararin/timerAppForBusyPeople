@@ -24,7 +24,10 @@ func setupDB(t *testing.T) *sql.Tx {
 	tx, err := db.Begin()
 	require.NoError(t, err)
 
-	t.Cleanup(func() { tx.Rollback() })
+	t.Cleanup(func() {
+		tx.Rollback()
+		db.Close() // 接続を解放しないと、DB の接続数の上限に達する
+	})
 	return tx
 }
 
@@ -42,7 +45,7 @@ func TestFindAll(t *testing.T) {
 		{
 			name: "データが1件のとき1件返す",
 			seed: func(t *testing.T, tx *sql.Tx) {
-				_, err := tx.Exec(`INSERT INTO routines (id, user_id, name, items, created_at, updated_at) VALUES ('1', '97649158-71e1-4fdd-b749-963937ac57fe', '朝トレ', '[]', '2024-01-01 00:00:00+00', '2024-01-01 12:00:00+00')`)
+				_, err := tx.Exec(`INSERT INTO routines (id, user_id, name, target_duration_sec, items, created_at, updated_at) VALUES ('1', '97649158-71e1-4fdd-b749-963937ac57fe', '朝トレ', 600, '[]', '2024-01-01 00:00:00+00', '2024-01-01 12:00:00+00')`)
 				require.NoError(t, err)
 			},
 			expected: []domain.Routine{
@@ -52,9 +55,9 @@ func TestFindAll(t *testing.T) {
 		{
 			name: "データが複数件のとき全件返す",
 			seed: func(t *testing.T, tx *sql.Tx) {
-				_, err := tx.Exec(`INSERT INTO routines (id, user_id, name, items, created_at, updated_at) VALUES ('1', '97649158-71e1-4fdd-b749-963937ac57fe', '朝トレ', '[]', '2024-01-01 00:00:00+00', '2024-01-01 12:00:00+00')`)
+				_, err := tx.Exec(`INSERT INTO routines (id, user_id, name, target_duration_sec, items, created_at, updated_at) VALUES ('1', '97649158-71e1-4fdd-b749-963937ac57fe', '朝トレ', 600, '[]', '2024-01-01 00:00:00+00', '2024-01-01 12:00:00+00')`)
 				require.NoError(t, err)
-				_, err = tx.Exec(`INSERT INTO routines (id, user_id, name, items, created_at, updated_at) VALUES ('2', '97649158-71e1-4fdd-b749-963937ac57fe', '夜トレ', '[]', '2024-01-02 00:00:00+00', '2024-01-02 12:00:00+00')`)
+				_, err = tx.Exec(`INSERT INTO routines (id, user_id, name, target_duration_sec, items, created_at, updated_at) VALUES ('2', '97649158-71e1-4fdd-b749-963937ac57fe', '夜トレ', 600, '[]', '2024-01-02 00:00:00+00', '2024-01-02 12:00:00+00')`)
 				require.NoError(t, err)
 			},
 			expected: []domain.Routine{
@@ -105,10 +108,10 @@ func TestFindByID(t *testing.T) {
 		{
 			name: "データがあるときそのデータを返す",
 			seed: func(t *testing.T, tx *sql.Tx) {
-				_, err := tx.Exec(`INSERT INTO routines (id, user_id, name, items, created_at, updated_at) VALUES ('1', '97649158-71e1-4fdd-b749-963937ac57fe', '朝トレ', '[]', '2024-01-01 00:00:00+00', '2024-01-01 12:00:00+00')`)
+				_, err := tx.Exec(`INSERT INTO routines (id, user_id, name, target_duration_sec, items, created_at, updated_at) VALUES ('1', '97649158-71e1-4fdd-b749-963937ac57fe', '朝トレ', 600, '[]', '2024-01-01 00:00:00+00', '2024-01-01 12:00:00+00')`)
 				require.NoError(t, err)
 			},
-			expected: &domain.Routine{ID: "1", Name: "朝トレ", Items: []domain.RoutineItem{}, CreatedAt: time.Date(2024, 1, 1, 0, 0, 0, 0, time.UTC), UpdatedAt: time.Date(2024, 1, 1, 12, 0, 0, 0, time.UTC)},
+			expected: &domain.Routine{ID: "1", Name: "朝トレ", TargetDurationSec: intPtr(600), Items: []domain.RoutineItem{}, CreatedAt: time.Date(2024, 1, 1, 0, 0, 0, 0, time.UTC), UpdatedAt: time.Date(2024, 1, 1, 12, 0, 0, 0, time.UTC)},
 		},
 	}
 
@@ -118,7 +121,7 @@ func TestFindByID(t *testing.T) {
 			tt.seed(t, tx)
 
 			repo := repository.NewPostgresRoutineRepository(tx)
-			routine, err := repo.FindByID("1")
+			routine, err := repo.FindByID("97649158-71e1-4fdd-b749-963937ac57fe", "1")
 
 			assert.NoError(t, err)
 			assert.Equal(t, tt.expected, routine)
@@ -134,18 +137,18 @@ func TestFindByID_DBError(t *testing.T) {
 	db.Close() // 接続を閉じてエラーを再現
 
 	repo := repository.NewPostgresRoutineRepository(db)
-	_, err = repo.FindByID("1")
+	_, err = repo.FindByID("97649158-71e1-4fdd-b749-963937ac57fe", "1")
 
 	assert.Error(t, err)
 }
 
 func TestUpdate(t *testing.T) {
 	tx := setupDB(t)
-	_, err := tx.Exec(`INSERT INTO routines (id, user_id, name, items, created_at, updated_at) VALUES ('1', '97649158-71e1-4fdd-b749-963937ac57fe', '朝トレ', '[]', '2024-01-01 00:00:00+00', '2024-01-01 12:00:00+00')`)
+	_, err := tx.Exec(`INSERT INTO routines (id, user_id, name, target_duration_sec, items, created_at, updated_at) VALUES ('1', '97649158-71e1-4fdd-b749-963937ac57fe', '朝トレ', 600, '[]', '2024-01-01 00:00:00+00', '2024-01-01 12:00:00+00')`)
 	require.NoError(t, err)
 
 	repo := repository.NewPostgresRoutineRepository(tx)
-	updated, err := repo.Update("97649158-71e1-4fdd-b749-963937ac57fe", &domain.Routine{ID: "1", Name: "夜トレ", Items: []domain.RoutineItem{}})
+	updated, err := repo.Update("97649158-71e1-4fdd-b749-963937ac57fe", &domain.Routine{ID: "1", Name: "夜トレ", TargetDurationSec: intPtr(600), Items: []domain.RoutineItem{}})
 
 	assert.NoError(t, err)
 	assert.Equal(t, "1", updated.ID)
@@ -158,7 +161,7 @@ func TestUpdate_CreatesIfNotExists(t *testing.T) {
 	// DBにルーティンが存在しない状態でUpdateを呼ぶ
 
 	repo := repository.NewPostgresRoutineRepository(tx)
-	created, err := repo.Update("97649158-71e1-4fdd-b749-963937ac57fe", &domain.Routine{ID: "new-1", Name: "新規トレ", Items: []domain.RoutineItem{}})
+	created, err := repo.Update("97649158-71e1-4fdd-b749-963937ac57fe", &domain.Routine{ID: "new-1", Name: "新規トレ", TargetDurationSec: intPtr(600), Items: []domain.RoutineItem{}})
 
 	assert.NoError(t, err)
 	assert.Equal(t, "new-1", created.ID)
@@ -168,16 +171,16 @@ func TestUpdate_CreatesIfNotExists(t *testing.T) {
 
 func TestDelete(t *testing.T) {
 	tx := setupDB(t)
-	_, err := tx.Exec(`INSERT INTO routines (id, user_id, name, items, created_at, updated_at) VALUES ('1', '97649158-71e1-4fdd-b749-963937ac57fe', '朝トレ', '[]', '2024-01-01 00:00:00+00', '2024-01-01 12:00:00+00')`)
+	_, err := tx.Exec(`INSERT INTO routines (id, user_id, name, target_duration_sec, items, created_at, updated_at) VALUES ('1', '97649158-71e1-4fdd-b749-963937ac57fe', '朝トレ', 600, '[]', '2024-01-01 00:00:00+00', '2024-01-01 12:00:00+00')`)
 	require.NoError(t, err)
 
 	repo := repository.NewPostgresRoutineRepository(tx)
-	err = repo.Delete("1")
+	err = repo.Delete("97649158-71e1-4fdd-b749-963937ac57fe", "1")
 
 	assert.NoError(t, err)
 
 	// 削除後は取得できないことを確認
-	routine, err := repo.FindByID("1")
+	routine, err := repo.FindByID("97649158-71e1-4fdd-b749-963937ac57fe", "1")
 	assert.NoError(t, err)
 	assert.Nil(t, routine)
 }
@@ -190,7 +193,7 @@ func TestDelete_DBError(t *testing.T) {
 	db.Close()
 
 	repo := repository.NewPostgresRoutineRepository(db)
-	err = repo.Delete("1")
+	err = repo.Delete("97649158-71e1-4fdd-b749-963937ac57fe", "1")
 
 	assert.Error(t, err)
 }
@@ -203,7 +206,70 @@ func TestUpdate_DBError(t *testing.T) {
 	db.Close()
 
 	repo := repository.NewPostgresRoutineRepository(db)
-	_, err = repo.Update("97649158-71e1-4fdd-b749-963937ac57fe", &domain.Routine{ID: "1", Name: "夜トレ", Items: []domain.RoutineItem{}})
+	_, err = repo.Update("97649158-71e1-4fdd-b749-963937ac57fe", &domain.Routine{ID: "1", Name: "夜トレ", TargetDurationSec: intPtr(600), Items: []domain.RoutineItem{}})
 
 	assert.Error(t, err)
+}
+
+func intPtr(v int) *int { return &v }
+
+const otherUserID = "11111111-1111-1111-1111-111111111111"
+
+func seedOwnedRoutine(t *testing.T, tx *sql.Tx) {
+	t.Helper()
+	_, err := tx.Exec(`INSERT INTO routines (id, user_id, name, target_duration_sec, items, created_at, updated_at) VALUES ('1', '97649158-71e1-4fdd-b749-963937ac57fe', '朝トレ', 600, '[]', '2024-01-01 00:00:00+00', '2024-01-01 12:00:00+00')`)
+	require.NoError(t, err)
+}
+
+func TestFindByID_他人のルーティンはnilを返す(t *testing.T) {
+	tx := setupDB(t)
+	seedOwnedRoutine(t, tx)
+
+	repo := repository.NewPostgresRoutineRepository(tx)
+	routine, err := repo.FindByID(otherUserID, "1")
+
+	assert.NoError(t, err)
+	assert.Nil(t, routine)
+}
+
+func TestDelete_他人のルーティンは削除されずErrRoutineNotFoundを返す(t *testing.T) {
+	tx := setupDB(t)
+	seedOwnedRoutine(t, tx)
+
+	repo := repository.NewPostgresRoutineRepository(tx)
+	err := repo.Delete(otherUserID, "1")
+
+	assert.ErrorIs(t, err, domain.ErrRoutineNotFound)
+	routine, err := repo.FindByID("97649158-71e1-4fdd-b749-963937ac57fe", "1")
+	assert.NoError(t, err)
+	assert.NotNil(t, routine, "所有者のルーティンが残っていること")
+}
+
+func TestDelete_存在しないルーティンはErrRoutineNotFoundを返す(t *testing.T) {
+	tx := setupDB(t)
+
+	repo := repository.NewPostgresRoutineRepository(tx)
+	err := repo.Delete("97649158-71e1-4fdd-b749-963937ac57fe", "no-such-routine")
+
+	assert.ErrorIs(t, err, domain.ErrRoutineNotFound)
+}
+
+func TestUpdate_他人のルーティンIDは更新も作成もせずErrRoutineNotFoundを返す(t *testing.T) {
+	tx := setupDB(t)
+	seedOwnedRoutine(t, tx)
+
+	repo := repository.NewPostgresRoutineRepository(tx)
+	_, err := repo.Update(otherUserID, &domain.Routine{ID: "1", Name: "乗っ取り", TargetDurationSec: intPtr(900), Items: []domain.RoutineItem{}})
+
+	assert.ErrorIs(t, err, domain.ErrRoutineNotFound)
+
+	routine, err := repo.FindByID("97649158-71e1-4fdd-b749-963937ac57fe", "1")
+	require.NoError(t, err)
+	require.NotNil(t, routine)
+	assert.Equal(t, "朝トレ", routine.Name, "元の内容が変わらないこと")
+	assert.Equal(t, 600, *routine.TargetDurationSec)
+
+	other, err := repo.FindByID(otherUserID, "1")
+	assert.NoError(t, err)
+	assert.Nil(t, other, "他人のユーザーに行が作られないこと")
 }

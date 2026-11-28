@@ -2,6 +2,7 @@ package handler
 
 import (
 	"encoding/json"
+	"errors"
 	"log/slog"
 	"net/http"
 
@@ -32,8 +33,9 @@ func (h *RoutineHandler) GetRoutines(w http.ResponseWriter, r *http.Request) {
 
 func (h *RoutineHandler) GetRoutineByID(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
+	userID := middleware.UserIDFromContext(r.Context())
 	routineID := r.PathValue("id")
-	routine, err := h.repo.FindByID(routineID)
+	routine, err := h.repo.FindByID(userID, routineID)
 	if err != nil {
 		slog.Error("ルーティン取得失敗", "routineID", routineID, "error", err)
 		http.Error(w, "Failed to fetch routine", http.StatusInternalServerError)
@@ -77,8 +79,13 @@ func (h *RoutineHandler) CreateRoutine(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *RoutineHandler) DeleteRoutine(w http.ResponseWriter, r *http.Request) {
+	userID := middleware.UserIDFromContext(r.Context())
 	id := r.PathValue("id")
-	if err := h.repo.Delete(id); err != nil {
+	if err := h.repo.Delete(userID, id); err != nil {
+		if errors.Is(err, domain.ErrRoutineNotFound) {
+			http.Error(w, "Routine not found", http.StatusNotFound)
+			return
+		}
 		slog.Error("ルーティン削除失敗", "routineID", id, "error", err)
 		http.Error(w, "Failed to delete routine", http.StatusInternalServerError)
 		return
@@ -97,6 +104,10 @@ func (h *RoutineHandler) UpdateRoutine(w http.ResponseWriter, r *http.Request) {
 
 	updatedRoutine, err := h.repo.Update(userID, &routine)
 	if err != nil {
+		if errors.Is(err, domain.ErrRoutineNotFound) {
+			http.Error(w, "Routine not found", http.StatusNotFound)
+			return
+		}
 		slog.Error("ルーティン更新失敗", "userID", userID, "routineID", routine.ID, "error", err)
 		http.Error(w, "Failed to update routine", http.StatusInternalServerError)
 		return
