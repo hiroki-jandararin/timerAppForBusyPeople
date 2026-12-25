@@ -75,6 +75,8 @@ func buildHandler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("POST /auth/login", authHandler.Login)
 	mux.HandleFunc("POST /auth/register", authHandler.Register)
+	mux.HandleFunc("POST /auth/forgot-password", authHandler.ForgotPassword)
+	mux.HandleFunc("POST /auth/reset-password", authHandler.ResetPassword)
 	mux.Handle("GET /auth/me", auth(http.HandlerFunc(authHandler.GetMe)))
 	mux.Handle("DELETE /users/me", auth(http.HandlerFunc(authHandler.DeleteAccount)))
 	mux.Handle("GET /routines", auth(http.HandlerFunc(h.GetRoutines)))
