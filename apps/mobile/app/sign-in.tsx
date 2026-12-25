@@ -1,5 +1,7 @@
 import { useAuth } from '@/contexts/AuthContext';
 import { Colors } from '@/constants/colors';
+import { GENERIC_SERVER_ERROR_MESSAGE, signInErrorMessage } from '@/features/auth/signInErrorMessage';
+import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import * as Linking from 'expo-linking';
 import {
@@ -15,16 +17,25 @@ import {
 
 const API_BASE_URL = process.env.EXPO_PUBLIC_API_BASE_URL ?? '';
 
-async function signInWithEmail(email: string, password: string): Promise<string> {
-  const res = await fetch(`${API_BASE_URL}/auth/login`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email, password }),
-  });
-  if (!res.ok) {
-    const text = await res.text().catch(() => 'サインインに失敗しました');
-    throw new Error(text);
+// 失敗理由はステータスコードから決め、レスポンス本文は画面に出さない
+class SignInError extends Error {
+  constructor(public readonly status: number | null) {
+    super(signInErrorMessage(status));
   }
+}
+
+async function signInWithEmail(email: string, password: string): Promise<string> {
+  let res: Response;
+  try {
+    res = await fetch(`${API_BASE_URL}/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, password }),
+    });
+  } catch {
+    throw new SignInError(null);
+  }
+  if (!res.ok) throw new SignInError(res.status);
   const data = await res.json();
   return data.accessToken as string;
 }
@@ -44,6 +55,7 @@ async function signUpWithEmail(email: string, password: string): Promise<void> {
 
 export default function SignInScreen() {
   const { signIn } = useAuth();
+  const router = useRouter();
   const [mode, setMode] = useState<'signin' | 'signup'>('signin');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -67,7 +79,7 @@ export default function SignInScreen() {
         setSignUpDone(true);
       }
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'エラーが発生しました');
+      setError(e instanceof Error ? e.message : GENERIC_SERVER_ERROR_MESSAGE);
     } finally {
       setLoading(false);
     }
@@ -142,6 +154,12 @@ export default function SignInScreen() {
                 </Text>
               )}
             </Pressable>
+
+            {mode === 'signin' ? (
+              <Pressable onPress={() => router.push('/forgot-password')} style={styles.switchBtn}>
+                <Text style={styles.switchText}>パスワードを忘れた方</Text>
+              </Pressable>
+            ) : null}
 
             <Pressable onPress={switchMode} style={styles.switchBtn}>
               <Text style={styles.switchText}>

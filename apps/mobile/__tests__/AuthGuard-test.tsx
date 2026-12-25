@@ -105,3 +105,22 @@ describe('AuthGuard（共有リンクからの復帰）', () => {
     expect(mockReplace).not.toHaveBeenCalled();
   });
 });
+
+describe('AuthGuard（パスワード再設定の画面）', () => {
+  it.each([['forgot-password'], ['auth']])('未ログインでも %s は開ける（サインイン画面へ送らない）', (segment) => {
+    mockSegments = [segment];
+
+    render(<RootLayout />);
+
+    expect(mockReplace).not.toHaveBeenCalled();
+  });
+
+  it('ログイン済みで再設定要求画面を開いた場合は、従来どおり一覧へ移る', () => {
+    mockSegments = ['forgot-password'];
+    mockAuth = { token: 'auth', isLoading: false };
+
+    render(<RootLayout />);
+
+    expect(mockReplace).toHaveBeenCalledWith('/(app)/routines');
+  });
+});

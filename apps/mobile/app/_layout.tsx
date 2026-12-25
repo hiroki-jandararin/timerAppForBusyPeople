@@ -17,7 +17,7 @@ function Guard() {
 
   useEffect(() => {
     if (isLoading) return;
-    const inAuthGroup = segments[0] === 'sign-in' || segments[0] === 'auth';
+    const inAuthGroup = segments[0] === 'sign-in' || segments[0] === 'forgot-password' || segments[0] === 'auth';
     if (!token && !inAuthGroup) {
       // 未ログインで共有リンクを開いた場合は、ログイン後に戻れるようトークンを保存する
       if (inSharePreview && shareToken) setPendingShareToken(shareToken);
