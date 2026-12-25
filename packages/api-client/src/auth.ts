@@ -23,5 +23,21 @@ export function authApiClient(config: ApiClientConfig) {
     deleteAccount(): Promise<void> {
       return request(config, '/users/me', { method: 'DELETE' });
     },
+
+    // 未サインインで呼ぶ API のため、サインイン済みのトークンは付けない
+    forgotPassword(input: { email: string; redirectTo: string }): Promise<void> {
+      return request({ ...config, getToken: () => null }, '/auth/forgot-password', {
+        method: 'POST',
+        body: JSON.stringify({ email: input.email, redirect_to: input.redirectTo }),
+      });
+    },
+
+    // 認証ヘッダーには、サインイン済みのトークンではなく再設定リンクのトークンを付ける
+    resetPassword(input: { recoveryToken: string; password: string }): Promise<void> {
+      return request({ ...config, getToken: () => input.recoveryToken }, '/auth/reset-password', {
+        method: 'POST',
+        body: JSON.stringify({ password: input.password }),
+      });
+    },
   };
 }
